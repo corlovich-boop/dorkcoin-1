@@ -32,9 +32,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libtool autotools-dev automake pkg-config \
             bsdmainutils curl git ca-certificates python3 zip \
-            g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix
-          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
-          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+            g++-mingw-w64-x86-64-win32 gcc-mingw-w64-x86-64-win32
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-win32
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-win32
 
       - name: Restore depends cache
         uses: actions/cache@v4
@@ -44,7 +44,7 @@ jobs:
             depends/sources
             depends/work
             depends/x86_64-w64-mingw32
-          key: depends-win64-${{ hashFiles('depends/packages/*.mk', 'depends/Makefile', 'depends/funcs.mk', 'depends/hosts/*.mk') }}
+          key: depends-win64-win32threads-${{ hashFiles('depends/packages/*.mk', 'depends/Makefile', 'depends/funcs.mk', 'depends/hosts/*.mk') }}
 
       - name: Build depends (Qt, Boost, OpenSSL, ...) - slow the first time
         run: |
