@@ -15,6 +15,10 @@ on:
         description: "Branch, tag or commit to build"
         default: "Theme"
         required: true
+      strip:
+        description: "Strip symbols from the exes (true/false)"
+        default: "true"
+        required: true
 
 jobs:
   windows:
@@ -32,9 +36,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libtool autotools-dev automake pkg-config \
             bsdmainutils curl git ca-certificates python3 zip \
-            g++-mingw-w64-x86-64-win32 gcc-mingw-w64-x86-64-win32
-          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-win32
-          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-win32
+            g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
 
       - name: Restore depends cache
         uses: actions/cache@v4
@@ -44,7 +48,7 @@ jobs:
             depends/sources
             depends/work
             depends/x86_64-w64-mingw32
-          key: depends-win64-win32threads-${{ hashFiles('depends/packages/*.mk', 'depends/Makefile', 'depends/funcs.mk', 'depends/hosts/*.mk') }}
+          key: depends-win64-${{ hashFiles('depends/packages/*.mk', 'depends/Makefile', 'depends/funcs.mk', 'depends/hosts/*.mk') }}
 
       - name: Build depends (Qt, Boost, OpenSSL, ...) - slow the first time
         run: |
@@ -66,7 +70,7 @@ jobs:
           mkdir -p out
           for f in src/qt/dorkcoin-qt.exe src/dorkcoind.exe src/dorkcoin-cli.exe src/dorkcoin-tx.exe; do
             if [ -f "$f" ]; then
-              x86_64-w64-mingw32-strip "$f"
+              if [ "${{ inputs.strip }}" = "true" ]; then x86_64-w64-mingw32-strip "$f"; fi
               cp "$f" out/
             else
               echo "WARNING: $f was not built"
