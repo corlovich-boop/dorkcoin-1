@@ -15,6 +15,10 @@ on:
         description: "Branch, tag or commit to build"
         default: "Theme"
         required: true
+      recipe:
+        description: "Configure recipe: 'default' (mine) or 'pk' (PK's exact flags + static libgcc/libstdc++)"
+        default: "default"
+        required: true
       strip:
         description: "Strip symbols from the exes (true/false)"
         default: "true"
@@ -58,11 +62,21 @@ jobs:
       - name: Configure
         run: |
           ./autogen.sh
-          CONFIG_SITE="$PWD/depends/x86_64-w64-mingw32/share/config.site" \
-            ./configure --prefix=/ --disable-tests --disable-bench
+          if [ "${{ inputs.recipe }}" = "pk" ]; then
+            ./configure --prefix="$(pwd)/depends/x86_64-w64-mingw32" --with-gui --disable-shared --enable-reduce-exports \
+              LDFLAGS="-L$(pwd)/depends/x86_64-w64-mingw32/lib -static-libgcc -static-libstdc++"
+          else
+            CONFIG_SITE="$PWD/depends/x86_64-w64-mingw32/share/config.site" \
+              ./configure --prefix=/ --disable-tests --disable-bench
+          fi
 
       - name: Build
-        run: make -j"$(nproc)"
+        run: |
+          if [ "${{ inputs.recipe }}" = "pk" ]; then
+            make -j"$(nproc)" CC_FOR_BUILD=gcc
+          else
+            make -j"$(nproc)"
+          fi
 
       - name: Collect binaries
         run: |
@@ -70,7 +84,9 @@ jobs:
           mkdir -p out
           for f in src/qt/dorkcoin-qt.exe src/dorkcoind.exe src/dorkcoin-cli.exe src/dorkcoin-tx.exe; do
             if [ -f "$f" ]; then
-              if [ "${{ inputs.strip }}" = "true" ]; then x86_64-w64-mingw32-strip "$f"; fi
+              if [ "${{ inputs.strip }}" = "true" ]; then
+                if [ "${{ inputs.recipe }}" = "pk" ]; then strip "$f"; else x86_64-w64-mingw32-strip "$f"; fi
+              fi
               cp "$f" out/
             else
               echo "WARNING: $f was not built"
